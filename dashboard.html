@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>داشبورد جامع — پیشخوان‌اسنپ پرو</title>
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+</head>
+<body>
+  <header class="dash-header">
+    <div class="dash-brand">
+      <div class="logo-box">📸</div>
+      <div>
+        <h1>داشبورد جامع پیشخوان‌اسنپ پرو</h1>
+        <p id="office-subtitle">مدیریت اسکرین‌شات‌ها، جستجوی هوشمند در فیلدهای پویا، خروجی اکسل و گوگل درایو</p>
+      </div>
+    </div>
+    <nav class="dash-nav">
+      <button class="nav-tab active" data-tab="archive">📊 بایگانی و جستجو</button>
+      <button class="nav-tab" data-tab="mohaseb">🧾 فاکتور محاسب</button>
+      <button class="nav-tab" data-tab="settings">⚙️ تنظیمات (درایو و AI)</button>
+      <button class="nav-tab" data-tab="guide">📖 راهنمای اتصال در ایران</button>
+      <button class="btn btn-accent btn-sm" id="btn-new-editor">🎨 باز کردن ادیتور</button>
+    </nav>
+  </header>
+
+  <main class="dash-main">
+    <!-- TAB 1: ARCHIVE & SEARCH -->
+    <section id="tab-archive" class="tab-panel active">
+      <div class="kpi-grid">
+        <div class="kpi-card card">
+          <span class="kpi-label">کل اسناد بایگانی‌شده</span>
+          <strong class="kpi-val" id="kpi-total">۰</strong>
+        </div>
+        <div class="kpi-card card">
+          <span class="kpi-label">اسناد ثبت‌شده امروز</span>
+          <strong class="kpi-val" id="kpi-today">۰</strong>
+        </div>
+        <div class="kpi-card card">
+          <span class="kpi-label">همگام‌شده با گوگل درایو</span>
+          <strong class="kpi-val success" id="kpi-synced">۰</strong>
+        </div>
+        <div class="kpi-card card">
+          <span class="kpi-label">در انتظار ارسال به درایو</span>
+          <strong class="kpi-val warning" id="kpi-pending">۰</strong>
+        </div>
+      </div>
+
+      <div class="toolbar card">
+        <div class="search-wrap">
+          <input type="text" id="search-input" class="input" placeholder="جستجوی سریع در عنوان، همه فیلدهای پویا، کدها، متن اسکرین‌شات یا آدرس سایت..." />
+        </div>
+        <select id="filter-category" class="select filter-sel">
+          <option value="all">همه دسته‌بندی‌ها</option>
+        </select>
+        <select id="filter-sync" class="select filter-sel">
+          <option value="all">همه وضعیت‌ها</option>
+          <option value="synced">همگام‌شده با درایو</option>
+          <option value="pending">فقط محلی (در انتظار)</option>
+        </select>
+        <div class="toolbar-btns">
+          <button class="btn btn-primary btn-sm" id="btn-sync-all">☁️ همگام‌سازی با درایو</button>
+          <button class="btn btn-accent btn-sm" id="btn-export-csv">📑 خروجی اکسل پویا (CSV)</button>
+          <button class="btn btn-sm" id="btn-export-json">💾 پشتیبان JSON</button>
+          <label class="btn btn-sm">
+            📥 بازیابی JSON
+            <input type="file" id="file-import-json" accept=".json" hidden />
+          </label>
+        </div>
+      </div>
+
+      <div class="table-card card">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>تصویر</th>
+              <th>عنوان و دسته‌بندی</th>
+              <th>فیلدهای استخراج‌شده (پویا بر اساس سایت)</th>
+              <th>تاریخ ثبت</th>
+              <th>گوگل درایو</th>
+              <th>عملیات</th>
+            </tr>
+          </thead>
+          <tbody id="records-tbody"></tbody>
+        </table>
+        <div id="empty-state" class="empty-state" hidden>
+          <p>هنوز هیچ سندی با این فیلتر یافت نشد.</p>
+          <p>از آیکون اکستنشن اسکرین‌شات بگیرید و در ادیتور روی «ذخیره در دیتابیس» کلیک کنید.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: MOHASEB INVOICE SESSION -->
+    <section id="tab-mohaseb" class="tab-panel" hidden>
+      <div class="settings-grid">
+        <div class="card setting-card">
+          <h3>🔗 اتصال به محاسب‌پرو</h3>
+          <p class="desc">آدرس API محاسب را وارد کنید (روی همان سیستم: <span dir="ltr">http://localhost:8000/api/</span> — روی شبکهٔ محلی: آدرس IP سیستم محاسب، مثل <span dir="ltr">http://192.168.1.7:8000/api/</span>). ورود فقط یک بار لازم است؛ گذرواژه ذخیره نمی‌شود.</p>
+          <div class="field">
+            <label>آدرس API محاسب</label>
+            <input type="url" id="mb-url" class="input" dir="ltr" placeholder="http://localhost:8000/api/" />
+          </div>
+          <div class="field">
+            <label>نام کاربری محاسب</label>
+            <input type="text" id="mb-username" class="input" dir="ltr" placeholder="نام کاربری ورود به محاسب" />
+          </div>
+          <div class="field">
+            <label>گذرواژه محاسب</label>
+            <input type="password" id="mb-password" class="input" dir="ltr" placeholder="فقط برای ورود؛ ذخیره نمی‌شود" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-sm" id="mb-btn-login">🔐 ورود به محاسب</button>
+            <button class="btn btn-sm" id="mb-btn-logout" hidden>خروج</button>
+            <button class="btn btn-accent btn-sm" id="mb-btn-services">🔄 دریافت خدمات محاسب</button>
+            <span id="mb-conn-status" class="test-msg"></span>
+          </div>
+          <p class="desc" id="mb-services-info"></p>
+        </div>
+
+        <div class="card setting-card">
+          <h3>🧾 جلسهٔ فاکتور جاری</h3>
+          <p class="desc">از چند اسکرین‌شات مختلف (etax، شهرداری، راهور…) با دکمهٔ «🧾» در بایگانی یا دکمهٔ «افزودن به جلسه فاکتور» در ادیتور، اطلاعات را در یک جلسه جمع کنید؛ در پایان همه با هم به‌صورت <strong>یک فاکتور</strong> در محاسب ساخته می‌شود. مبالغ سامانه‌ها ریالی‌اند و خودکار به تومان تبدیل می‌شوند.</p>
+          <div id="mb-session-empty">
+            <p class="desc">جلسهٔ فعالی وجود ندارد.</p>
+            <button class="btn btn-primary btn-sm" id="mb-btn-new-session">➕ شروع جلسهٔ جدید</button>
+          </div>
+          <div id="mb-session-body" hidden>
+            <div class="field">
+              <label>نام مشتری</label>
+              <input type="text" id="mb-cust-name" class="input" />
+            </div>
+            <div class="field">
+              <label>موبایل مشتری</label>
+              <input type="text" id="mb-cust-phone" class="input" dir="ltr" />
+            </div>
+            <div class="field">
+              <label>کد ملی</label>
+              <input type="text" id="mb-cust-nid" class="input" dir="ltr" />
+            </div>
+            <div class="field">
+              <label>آدرس</label>
+              <input type="text" id="mb-cust-address" class="input" />
+            </div>
+            <div class="field">
+              <label>پلاک خودرو</label>
+              <input type="text" id="mb-veh-plate" class="input" />
+            </div>
+            <div class="field">
+              <label>شماره شاسی (VIN)</label>
+              <input type="text" id="mb-veh-vin" class="input" dir="ltr" />
+            </div>
+            <div class="field">
+              <label>نوع خودرو</label>
+              <input type="text" id="mb-veh-type" class="input" />
+            </div>
+            <div class="field">
+              <label>مدل / تیپ خودرو</label>
+              <input type="text" id="mb-veh-model" class="input" />
+            </div>
+            <div class="field">
+              <label>سال ساخت</label>
+              <input type="text" id="mb-veh-year" class="input" dir="ltr" />
+            </div>
+            <div id="mb-conflicts" class="desc" style="color:#b45309;"></div>
+            <div id="mb-warnings" class="desc" style="color:#b45309;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="mb-items-card" hidden style="margin-top:16px;">
+        <h3>💰 ردیف‌های مبلغی جلسه</h3>
+        <p class="desc">هر مبلغ استخراج‌شده یک ردیف فاکتور است، دقیقاً مثل ورود دستی در محاسب: خدمت از کاتالوگِ خودِ محاسب انتخاب می‌شود، مبلغ استخراج‌شده در جای «مبلغ پرداختی» می‌نشیند و «مبلغ استعلام» و «کارمزد» از پیش‌فرض‌های همان خدمت در محاسب پر می‌شود. هر سه مبلغ قابل ویرایش‌اند.</p>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>برچسب استخراج‌شده</th>
+                <th>خدمت در محاسب</th>
+                <th>مبلغ اصلی (ریال)</th>
+                <th>مبلغ پرداختی (تومان)</th>
+                <th>مبلغ استعلام (تومان)</th>
+                <th>کارمزد (تومان)</th>
+                <th>منبع</th>
+                <th>عملیات</th>
+              </tr>
+            </thead>
+            <tbody id="mb-items-tbody"></tbody>
+          </table>
+          <div id="mb-items-empty" class="empty-state" hidden>
+            <p>هنوز ردیف مبلغی به جلسه اضافه نشده است.</p>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="btn btn-sm" id="mb-btn-add-item">➕ افزودن ردیف دستی</button>
+          <span id="mb-totals-check" class="test-msg"></span>
+        </div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-primary" id="mb-btn-send">🧾 ساخت فاکتور در محاسب</button>
+          <button class="btn btn-danger btn-sm" id="mb-btn-clear-session">🗑️ حذف جلسه</button>
+          <span id="mb-send-result" class="test-msg"></span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3>🗂️ قواعد نگاشت خدمت</h3>
+        <p class="desc">اگر برچسب استخراج‌شده شامل «الگو» باشد، مبلغ به «خدمت» متناظر وصل می‌شود. اگر آن خدمت در کاتالوگ محاسب باشد ردیف به همان خدمت لینک می‌شود؛ وگرنه با همین عنوان به‌صورت آزاد در فاکتور می‌آید.</p>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>الگوی برچسب</th>
+                <th>عنوان خدمت در محاسب</th>
+                <th>عملیات</th>
+              </tr>
+            </thead>
+            <tbody id="mb-rules-tbody"></tbody>
+          </table>
+        </div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="btn btn-sm" id="mb-btn-add-rule">➕ افزودن قاعده</button>
+          <button class="btn btn-accent btn-sm" id="mb-btn-save-rules">💾 ذخیره قواعد</button>
+          <button class="btn btn-sm" id="mb-btn-reset-rules">↩️ بازگشت به پیش‌فرض‌ها</button>
+          <span id="mb-rules-msg" class="test-msg"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SETTINGS -->
+    <section id="tab-settings" class="tab-panel" hidden>
+      <div class="settings-grid">
+        <div class="card setting-card">
+          <h3>🏛️ مشخصات دفتر پیشخوان / کافی‌نت</h3>
+          <p class="desc">این اطلاعات در سربرگ پرینت و مهرهای اختصاصی ادیتور استفاده می‌شوند.</p>
+          <div class="field">
+            <label>نام دفتر پیشخوان یا کافی‌نت</label>
+            <input type="text" id="set-office-name" class="input" placeholder="مثلاً دفتر پیشخوان دولت ..." />
+          </div>
+          <div class="field">
+            <label>کد دفتر (اختیاری)</label>
+            <input type="text" id="set-office-code" class="input" placeholder="مثلاً 72341272" dir="ltr" />
+          </div>
+        </div>
+
+        <div class="card setting-card">
+          <h3>☁️ اتصال به گوگل درایو و گوگل شیت (سازگار با ایران)</h3>
+          <p class="desc">لینک Web App دریافتی از Google Apps Script را وارد کنید تا تصاویر در پوشه درایو و مشخصات پویا در گوگل شیت ذخیره شوند.</p>
+          <div class="field">
+            <label>آدرس Web App گوگل اسکریپت</label>
+            <input type="url" id="set-drive-url" class="input" placeholder="https://script.google.com/macros/s/.../exec" dir="ltr" />
+          </div>
+          <div class="field">
+            <label>رمز امنیتی دلخواه (Secret Token — اختیاری)</label>
+            <input type="password" id="set-drive-token" class="input" placeholder="مطابق SECRET_TOKEN در Code.gs" dir="ltr" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-accent btn-sm" id="btn-test-drive">🔌 تست اتصال گوگل درایو</button>
+            <span id="drive-test-result" class="test-msg"></span>
+          </div>
+        </div>
+
+        <div class="card setting-card">
+          <h3>🤖 تنظیمات استخراج متن و فیلدها (OCR آفلاین / هوش مصنوعی)</h3>
+          <p class="desc"><strong>تنظیمات هر سرویس جداگانه ذخیره می‌شود؛</strong> با تغییر سرویس، آدرس، مدل و کلید همان سرویس نمایش داده و استفاده می‌شود و تنظیمات سرویس‌های دیگر دست‌نخورده می‌ماند.</p>
+          <p class="desc">ترتیب پیشنهادی در ایران: «آفلاین فوری» (بدون اینترنت)، «OCR.space رایگان» برای متن فارسی، «OpenRouter رایگان» برای Vision، «Ollama محلی» برای کار کاملاً آفلاین، و درگاه‌های ایرانی AvalAI/GapGPT وقتی دسترسی مستقیم به سرویس‌های خارجی نیست (این دو با اعتبار حساب کار می‌کنند).</p>
+          <div class="field">
+            <label>سرویس‌دهنده پیش‌فرض و تنظیمات آن</label>
+            <select id="set-ocr-provider" class="select">
+              <option value="dom_offline">آفلاین فوری (متن و فیلدهای صفحه - بدون اینترنت)</option>
+              <option value="ocr_space">OCR.space رایگان (فارسی - موتور ۳، کلید رایگان)</option>
+              <option value="openrouter_free">OpenRouter رایگان (مدل‌های Vision رایگان، کلید رایگان)</option>
+              <option value="ollama_local">آفلاین محلی با Ollama (رایگان، روی کامپیوتر دفتر)</option>
+              <option value="avalai">AvalAI (درگاه ایران - با اعتبار حساب)</option>
+              <option value="gapgpt">GapGPT (درگاه ایران - با اعتبار حساب)</option>
+              <option value="custom_openai">سرویس دلخواه (OpenAI-Compatible)</option>
+            </select>
+          </div>
+          <p class="desc" id="set-ocr-provider-note"></p>
+          <div class="field">
+            <label id="set-ocr-endpoint-label">آدرس API همین سرویس</label>
+            <input type="url" id="set-ocr-endpoint" class="input" placeholder="خالی بگذارید تا آدرس پیش‌فرض استفاده شود" dir="ltr" />
+          </div>
+          <div class="field">
+            <label id="set-ocr-model-label">نام مدل همین سرویس (خالی = پیش‌فرض به‌روز)</label>
+            <input type="text" id="set-ocr-model" class="input" placeholder="پیش‌فرض سرویس‌دهنده" dir="ltr" />
+          </div>
+          <div class="field">
+            <label id="set-ocr-key-label">کلید API همین سرویس</label>
+            <input type="password" id="set-ocr-key" class="input" placeholder="sk-..." dir="ltr" autocomplete="off" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-sm" id="btn-reset-ocr-provider" type="button">پاک‌کردن تنظیمات همین سرویس</button>
+            <span class="test-msg" id="set-ocr-configured-summary"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="save-bar">
+        <button class="btn btn-primary" id="btn-save-settings">💾 ذخیره تمام تنظیمات</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: IRAN SETUP GUIDE -->
+    <section id="tab-guide" class="tab-panel" hidden>
+      <div class="card guide-card">
+        <h2>📖 راهنمای راه‌اندازی گوگل درایو و هوش مصنوعی در اینترنت ایران</h2>
+        <h3>۱. استخراج پویای فیلدها بر اساس محتوای هر سایت</h3>
+        <ul>
+          <li>هنگام اسکرین‌شات، اکستنشن به‌طور خودکار فرم‌ها، جداول و برچسب‌های همان وب‌سایت (مثلاً سامانه پذیرش طلاب، سخا، ثنا، خلافی خودرو یا فیش بانکی) را تحلیل کرده و فیلدهای اختصاصی همان صفحه را تولید می‌کند.</li>
+          <li>در خروجی اکسل (CSV)، ستون‌های اکسل به‌صورت خودکار بر اساس عناوین فیلدهای استخراج‌شده ساخته می‌شوند.</li>
+        </ul>
+
+        <h3>۲. آموزش اتصال به گوگل درایو در ۲ دقیقه (بدون نیاز به Google Cloud)</h3>
+        <ol>
+          <li>فایل <code>google-apps-script/Code.gs</code> موجود در پوشه اکستنشن را باز کرده و کل کد آن را کپی کنید.</li>
+          <li>به آدرس <strong>script.google.com</strong> بروید، پروژه جدید بسازید و کد را جای‌گذاری کنید.</li>
+          <li>از منوی بالا <strong>Deploy &gt; New deployment &gt; Web app</strong> را بزنید و دسترسی را روی <strong>Anyone</strong> بگذارید.</li>
+          <li>لینک ساخته‌شده (که به <code>/exec</code> ختم می‌شود) را در تب «تنظیمات» همین داشبورد وارد کرده و دکمه «تست اتصال» را بزنید.</li>
+        </ol>
+
+        <h3>۳. آموزش OCR صددرصد آفلاین و رایگان با Ollama</h3>
+        <p>برای استخراج هوشمند فیلدها از روی عکس‌های اسکن‌شده یا کارت ملی بدون اینترنت، نرم‌افزار رایگان Ollama را روی سیستم دفتر نصب کرده، دستور <code>ollama pull qwen3-vl:8b</code> را اجرا کنید (سیستم ضعیف‌تر: <code>ollama pull qwen3-vl:4b</code>) و در تنظیمات گزینه «Ollama محلی» را انتخاب نمایید. برای متن فارسی بدون نصب مدل، OCR.space رایگان با موتور ۳ گزینه سبک‌تری است؛ فقط کلید رایگان آن را در تنظیمات وارد کنید.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Preview Modal -->
+  <div class="modal-backdrop" id="preview-modal" hidden>
+    <div class="preview-dialog card">
+      <div class="dialog-header">
+        <h3 id="prev-title">پیش‌نمایش سند</h3>
+        <button class="btn btn-sm" id="btn-close-preview">✕ بستن</button>
+      </div>
+      <div class="preview-body">
+        <div class="preview-img-wrap">
+          <img id="prev-img" alt="پیش‌نمایش اسکرین‌شات" />
+        </div>
+        <div class="preview-meta" id="prev-meta"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/jalali.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/extractor.js"></script>
+  <script src="js/mohaseb.js"></script>
+  <script src="js/drive-sync.js"></script>
+  <script src="js/ocr.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/mohaseb-ui.js"></script>
+</body>
+</html>

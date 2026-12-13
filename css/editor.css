@@ -1,0 +1,1221 @@
+body {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.editor-topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-title {
+  font-size: 14px;
+  color: var(--primary);
+}
+
+.dim-info {
+  font-size: 11.5px;
+  color: var(--text-light);
+  direction: ltr;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.editor-layout {
+  flex: 1;
+  display: grid;
+  /* v1.4.2: the tool rail was 205px — on a desktop monitor its labels,
+     sliders and stamp checkboxes clipped instead of wrapping. Both side
+     panels are now sized for their content and the canvas takes the rest. */
+  grid-template-columns: clamp(300px, 22vw, 340px) minmax(0, 1fr) clamp(320px, 24vw, 380px);
+  min-height: 0;
+  min-width: 0;
+}
+
+.tool-rail {
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  padding: 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rail-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rail-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 4px;
+}
+
+.tool-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+  transition: all 0.12s;
+}
+
+.tool-btn:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.tool-btn.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.control-row input[type="range"] {
+  width: 110px;
+}
+
+.mini-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.pishkhan-box {
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  border-radius: var(--radius-sm);
+  padding: 8px;
+}
+
+.full-w {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.canvas-stage {
+  background: #e2e8f0;
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 18px 18px;
+  overflow: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 20px;
+  position: relative;
+}
+
+.canvas-wrap {
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+  background: #fff;
+  line-height: 0;
+}
+
+#editor-canvas {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  cursor: crosshair;
+}
+
+.empty-canvas-hint {
+  margin: auto;
+  text-align: center;
+  color: var(--text-muted);
+  background: var(--surface);
+  padding: 24px 32px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.meta-panel {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.panel-header h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--primary);
+}
+
+.ocr-mode-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.ocr-mode-bar label {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.ocr-provider-config-note {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.ocr-status {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12px;
+}
+
+.ocr-status.error {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.form-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.field label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.field-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.btn-link {
+  border: none;
+  background: none;
+  color: var(--primary);
+  font-size: 11px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.btn-link:hover {
+  text-decoration: underline;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* Print Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.print-dialog {
+  width: min(980px, 95vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dialog-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dialog-header h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.print-body {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  min-height: 460px;
+  overflow: hidden;
+}
+
+.print-controls {
+  padding: 14px;
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.print-preview-pane {
+  background: #cbd5e1;
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.preview-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.print-preview-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+}
+
+.print-sheet {
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+  padding: 14px;
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.print-sheet.landscape {
+  max-width: 720px;
+}
+
+.print-sheet.thermal {
+  max-width: 280px;
+}
+
+.print-sheet-header {
+  border-bottom: 1.5px solid #0f172a;
+  padding-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.print-sheet-footer {
+  border-top: 1px dashed #64748b;
+  padding-top: 6px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: #334155;
+}
+
+.print-sheet img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.print-grid-2up {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.print-grid-4up {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.filter-grayscale { filter: grayscale(100%); }
+.filter-highcontrast { filter: grayscale(100%) contrast(180%) brightness(112%); }
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-sheet {
+    max-width: none !important;
+    box-shadow: none !important;
+    padding: 4mm !important;
+    page-break-after: always;
+    break-after: page;
+  }
+  .print-sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}
+
+/* Dynamic Content-Adaptive Fields UI */
+.dynamic-section {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dynamic-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.dynamic-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.dynamic-fields-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding-left: 2px;
+}
+
+.dyn-field-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dyn-field-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dyn-key-input {
+  flex: 1;
+  padding: 4px 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--primary);
+}
+
+.dyn-key-input:focus {
+  border-color: var(--primary);
+  background: #fff;
+  outline: none;
+}
+
+.dyn-type-select {
+  width: 82px;
+  padding: 3px 4px;
+  font-size: 10.5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.dyn-val-input {
+  width: 100%;
+  padding: 5px 7px;
+  font-size: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--text);
+}
+
+.dyn-val-input:focus {
+  border-color: var(--primary);
+  outline: none;
+}
+
+.dyn-icon-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--text-light);
+}
+
+.dyn-icon-btn:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.dyn-icon-btn.del:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.dynamic-empty {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--text-light);
+  padding: 10px 6px;
+}
+
+/* Fix horizontal overflow on dynamic field cards */
+.dynamic-fields-list {
+  overflow-x: hidden;
+}
+.dyn-key-input {
+  min-width: 0;
+}
+.dyn-type-select {
+  flex-shrink: 0;
+  width: 74px;
+}
+
+/* Layered Overlay Canvas for Toggleable Non-Destructive Stamps */
+.canvas-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+#overlay-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tool-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.tool-grid-2 .tool-btn {
+  padding: 5px 6px;
+  font-size: 11.5px;
+  gap: 4px;
+  justify-content: flex-start;
+}
+
+.stamp-panel {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+}
+
+.stamp-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stamp-upload-row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.custom-stamp-preview {
+  background: repeating-conic-gradient(#e2e8f0 0% 25%, #fff 0% 50%) 50% / 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px;
+  text-align: center;
+}
+
+.custom-stamp-preview img {
+  max-height: 48px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.stamp-controls-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--border);
+}
+
+/* CamScanner Studio Modal */
+.scanner-dialog {
+  width: min(1080px, 96vw);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.scanner-body {
+  display: grid;
+  grid-template-columns: 290px 1fr;
+  min-height: 520px;
+  overflow: hidden;
+}
+
+.scanner-controls {
+  padding: 14px;
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.scan-preset.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.scanner-preview-pane {
+  background: #1e293b;
+  padding: 18px;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scanner-stage {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  user-select: none;
+}
+
+#scanner-preview-canvas {
+  max-width: 100%;
+  max-height: 70vh;
+  display: block;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+}
+
+.perspective-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.corner-handle {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #0ea5e9;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+  transform: translate(-50%, -50%);
+  cursor: move;
+  z-index: 10;
+}
+
+/* ===== 1.4 editor additions ===== */
+.zoom-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+.zoom-control .select {
+  width: auto;
+  padding: 4px 6px;
+  font-size: 11.5px;
+}
+.canvas-wrap.zoomed {
+  max-width: none;
+}
+.canvas-wrap.zoomed #editor-canvas {
+  max-width: none;
+}
+.crop-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px;
+  border: 1px solid #7dd3fc;
+  background: #f0f9ff;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 700;
+}
+.crop-bar[hidden] { display: none; }
+.scan-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  padding: 7px 8px;
+}
+.print-size-note {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-radius: var(--radius-sm);
+  padding: 7px 8px;
+  line-height: 1.7;
+}
+
+/* Export dialog */
+.export-dialog {
+  width: min(640px, 96vw);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.export-body {
+  padding: 14px 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.export-dims {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto;
+  align-items: end;
+  gap: 8px;
+}
+.export-x {
+  padding-bottom: 8px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.export-lock { padding-bottom: 8px; white-space: nowrap; }
+.export-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.export-target-row {
+  display: grid;
+  grid-template-columns: 110px 130px 1fr;
+  gap: 8px;
+}
+.export-estimate {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  line-height: 1.8;
+}
+
+/* ===== 1.4 print studio: real paper geometry =====
+   The old sheet had no width/height of its own: the preview was capped at
+   520px and the printed sheet simply followed the image, so A4 and A5
+   looked (and often printed) the same. Sheets now carry explicit paper
+   dimensions in millimetres; the preview is scaled proportionally and
+   print uses the exact physical size. */
+.print-sheet {
+  box-sizing: border-box;
+  width: var(--preview-w, 520px);
+  max-width: none;
+  aspect-ratio: var(--paper-ratio, 210 / 297);
+  padding: var(--preview-margin, 18px);
+  gap: 6px;
+  overflow: hidden;
+  flex: none;
+}
+.print-sheet.thermal {
+  aspect-ratio: auto;
+  min-height: 320px;
+}
+.print-image-area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.print-sheet img {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+  margin: 0;
+}
+.print-sheet img.fit-fill { object-fit: cover; }
+.print-sheet img.fit-actual {
+  width: auto;
+  height: auto;
+  object-fit: none;
+}
+.print-grid-2up,
+.print-grid-4up {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+.print-grid-2up { grid-template-rows: 1fr; }
+.print-grid-4up { grid-template-rows: 1fr 1fr; }
+.print-grid-2up img,
+.print-grid-4up img {
+  min-height: 0;
+  border: 1px dashed #cbd5e1;
+}
+.print-sheet-header,
+.print-sheet-footer {
+  flex: none;
+}
+
+@media print {
+  html, body {
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+    display: block !important;
+  }
+  .no-print { display: none !important; }
+  .print-only {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .print-sheet {
+    width: calc(var(--paper-w, 210mm) - 0.4mm) !important;
+    height: calc(var(--paper-h, 297mm) - 0.4mm) !important;
+    max-width: none !important;
+    aspect-ratio: auto !important;
+    box-shadow: none !important;
+    padding: var(--paper-margin, 10mm) !important;
+    margin: 0 !important;
+    page-break-after: always;
+    break-after: page;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .print-sheet.thermal {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  .print-sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}
+
+/* ===== 1.4.2 side-panel layout fix =====
+   Live report: «اندازه پنل کناری مناسب نیست و ابزار درست نمایش داده
+   نمی‌شوند» — panels too narrow, labels clipped, sliders cramped.
+   Rules below make every control fully visible: panels scroll on their
+   own, rows wrap instead of overflowing, and nothing is cut off. */
+.tool-rail,
+.meta-panel {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+.canvas-stage {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Buttons/labels inside panels wrap their text instead of clipping it
+   (theme .btn is nowrap, which is what cut the stamp/quick-tool labels). */
+.tool-rail .btn,
+.meta-panel .btn,
+.tool-btn {
+  white-space: normal;
+  line-height: 1.55;
+  min-width: 0;
+  text-align: right;
+}
+.tool-rail .btn.full-w,
+.tool-rail label.btn.full-w {
+  justify-content: flex-start;
+}
+.tool-grid-2 .tool-btn {
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+}
+.rail-title,
+.panel-header h3,
+.dynamic-title {
+  overflow-wrap: anywhere;
+}
+
+/* Slider/select rows: label keeps its size, control flexes to fill. */
+.control-row {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.control-row > label {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.control-row input[type="range"] {
+  flex: 1 1 90px;
+  min-width: 64px;
+  width: auto;
+}
+.control-row select,
+.control-row .select {
+  flex: 1 1 150px;
+  min-width: 0;
+  width: auto;
+}
+.control-row input[type="color"] {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+.crop-bar {
+  flex-wrap: wrap;
+}
+
+/* Checkbox rows (stamps, watermark, drive sync): text wraps beside the
+   box instead of running under the panel edge. */
+.stamp-toggle,
+.checkbox-row {
+  align-items: flex-start;
+  min-width: 0;
+}
+.stamp-toggle input[type="checkbox"],
+.checkbox-row input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+.stamp-toggle span,
+.checkbox-row span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.stamp-upload-row .btn {
+  min-width: 0;
+}
+
+/* Extraction panel: header and OCR bar wrap; fields never overflow. */
+.panel-header {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.ocr-mode-bar {
+  flex-wrap: wrap;
+}
+.ocr-mode-bar .select {
+  flex: 1 1 200px;
+  min-width: 0;
+  width: auto;
+}
+.meta-panel .input,
+.meta-panel .select,
+.meta-panel .textarea,
+.tool-rail .input {
+  min-width: 0;
+  max-width: 100%;
+}
+.field-2col {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.field {
+  min-width: 0;
+}
+.dynamic-fields-list {
+  max-height: none;
+  overflow: visible;
+}
+.dyn-field-top {
+  flex-wrap: wrap;
+}
+.dyn-key-input {
+  flex: 1 1 140px;
+}
+
+/* Dialog control columns get the same no-clip treatment. */
+.print-controls,
+.scanner-controls {
+  min-width: 0;
+  overflow-x: hidden;
+}
+.print-controls .btn,
+.scanner-controls .btn {
+  white-space: normal;
+  line-height: 1.55;
+}
+
+/* Narrower windows: panels step down, then stack under the canvas
+   instead of crushing their content. */
+@media (max-width: 1280px) {
+  .editor-layout {
+    grid-template-columns: 280px minmax(0, 1fr) 320px;
+  }
+}
+@media (max-width: 1080px) {
+  .editor-layout {
+    grid-template-columns: 252px minmax(0, 1fr) 288px;
+  }
+  .field-2col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 860px) {
+  body {
+    height: auto;
+    overflow-y: auto;
+  }
+  .editor-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "canvas"
+      "tools"
+      "meta";
+  }
+  .canvas-stage {
+    grid-area: canvas;
+    min-height: 52vh;
+    max-height: 70vh;
+  }
+  .tool-rail {
+    grid-area: tools;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    overflow: visible;
+  }
+  .meta-panel {
+    grid-area: meta;
+    border-right: none;
+    border-top: 1px solid var(--border);
+    overflow: visible;
+  }
+  .print-body,
+  .scanner-body {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+}
+
+/* ===== v1.4.3: draggable stamps + stamp designer ===== */
+/* Select is the default tool and owns touch gestures for stamp dragging;
+   switching tools restores normal stage scrolling from JS. */
+#editor-canvas {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stamp-drag-hint {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--text-muted);
+  background: #f0f9ff;
+  border: 1px dashed #7dd3fc;
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+}
+.stamp-designer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px dashed var(--border);
+  padding-top: 8px;
+  margin-top: 2px;
+}
+.stamp-designer .control-row {
+  flex-wrap: wrap;
+}
+.stamp-designer .control-row .select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.stamp-designer input[type="color"] {
+  width: 38px;
+  height: 28px;
+  padding: 2px;
+  flex: 0 0 auto;
+}
+.stamp-designer input[type="range"] {
+  flex: 1 1 90px;
+  min-width: 70px;
+  width: auto;
+}
+.stamp-line-input {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+.stamp-range-val {
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 34px;
+  text-align: center;
+  direction: ltr;
+}
+
+/* ===== v1.4.4: per-stamp size + per-line font/size ===== */
+.stamp-size-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 0 2px;
+}
+.stamp-size-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.stamp-size-row label {
+  flex: 0 0 76px;
+  white-space: nowrap;
+}
+.stamp-size-row input[type="range"] {
+  flex: 1 1 80px;
+  min-width: 60px;
+  width: auto;
+}
+.stamp-line-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+.stamp-line-style-row {
+  flex-wrap: wrap;
+}
+.stamp-line-style-row label {
+  white-space: nowrap;
+}
+.stamp-line-style-row .stamp-line-font {
+  flex: 1 1 92px;
+  min-width: 84px;
+}
+.stamp-line-style-row input[type="range"] {
+  flex: 1 1 76px;
+  min-width: 64px;
+  width: auto;
+}
+.stamp-font-hint {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.7;
+  color: var(--text-muted);
+}

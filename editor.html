@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ادیتور، اسکنر CamScanner، OCR و پرینت ویژه پیشخوان — پیشخوان‌اسنپ پرو</title>
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/editor.css" />
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="editor-topbar no-print">
+    <div class="topbar-right">
+      <strong class="app-title">📸 پیشخوان‌اسنپ پرو</strong>
+      <span class="badge badge-primary" id="capture-mode-badge">ادیتور تصویر</span>
+      <span class="dim-info" id="canvas-dims">—</span>
+    </div>
+    <div class="topbar-actions">
+      <label class="btn btn-sm" title="باز کردن تصویر یا سند اسکن‌شده از کامپیوتر">
+        📂 باز کردن عکس
+        <input type="file" id="file-upload" accept="image/*" hidden />
+      </label>
+      <button class="btn btn-sm" id="btn-undo" title="بازگشت (Ctrl+Z)">↩️ بازگشت</button>
+      <button class="btn btn-sm" id="btn-redo" title="جلو (Ctrl+Y)">↪️ جلو</button>
+      <button class="btn btn-sm btn-accent" id="btn-open-scanner" title="حذف سایه، برش خودکار، اصلاح پرسپکتیو و کجی، نور و کنتراست (مشابه CamScanner)">✨ اسکنر هوشمند (CamScanner)</button>
+      <button class="btn btn-sm" id="btn-copy-image" title="کپی تصویر در حافظه (Ctrl+Shift+C)">📋 کپی</button>
+      <button class="btn btn-sm btn-primary" id="btn-open-export" title="ذخیره با قالب، ابعاد، کیفیت یا حجم دلخواه">💾 ذخیره پیشرفته</button>
+      <select id="portal-compress-select" class="select btn-sm" style="width:auto;padding:4px 8px;" title="فشرده‌سازی و دانلود مطابق محدودیت سامانه‌های دولتی">
+        <option value="">📦 فشرده‌سازی سامانه...</option>
+        <option value="200">سخا / ثنا / ثبت احوال (&lt;200KB)</option>
+        <option value="70">سنجش / عکس ۳×۴ (&lt;70KB)</option>
+        <option value="500">تامین اجتماعی / املاک (&lt;500KB)</option>
+      </select>
+      <label class="zoom-control" title="بزرگ‌نمایی نمای ادیتور">
+        🔍
+        <select id="editor-zoom" class="select">
+          <option value="fit" selected>متناسب</option>
+          <option value="0.5">۵۰٪</option>
+          <option value="0.75">۷۵٪</option>
+          <option value="1">۱۰۰٪</option>
+          <option value="1.5">۱۵۰٪</option>
+          <option value="2">۲۰۰٪</option>
+        </select>
+      </label>
+      <button class="btn btn-sm btn-accent" id="btn-open-print">🖨️ پرینت حرفه‌ای</button>
+      <button class="btn btn-sm btn-primary" id="btn-save-db">🗄️ ذخیره</button>
+      <button class="btn btn-sm btn-accent" id="btn-add-session" title="افزودن فیلدها و مبالغ این اسکرین‌شات به جلسهٔ فاکتور محاسب">🧾 افزودن به جلسه فاکتور</button>
+      <button class="btn btn-sm" id="btn-go-dashboard">📊 داشبورد</button>
+    </div>
+  </header>
+
+  <div class="editor-layout no-print">
+    <!-- Right Toolbar: Drawing, Toggleable Stamps & Pishkhan Special Tools -->
+    <aside class="tool-rail">
+      <div class="rail-group">
+        <div class="rail-title">ابزار ویرایش</div>
+        <div class="tool-grid-2">
+          <button class="tool-btn active" data-tool="select" title="حرکت / انتخاب">🖱️ انتخاب</button>
+          <button class="tool-btn" data-tool="crop" title="برش دستی تصویر">✂️ برش</button>
+          <button class="tool-btn" data-tool="pen" title="قلم آزاد">✏️ قلم</button>
+          <button class="tool-btn" data-tool="arrow" title="فلش راهنما">↗️ فلش</button>
+          <button class="tool-btn" data-tool="rect" title="کادر مستطیل">⬜ کادر</button>
+          <button class="tool-btn" data-tool="highlight" title="هایلایتر زرد">🖍️ هایلایت</button>
+          <button class="tool-btn" data-tool="text" title="افزودن متن فارسی">🔤 متن</button>
+          <button class="tool-btn" data-tool="line" title="خط راست">➖ خط</button>
+          <button class="tool-btn" data-tool="ellipse" title="دایره / بیضی">⭕ بیضی</button>
+          <button class="tool-btn" data-tool="step" title="شماره‌گذاری مراحل (هر کلیک یک شماره)">① شماره مرحله</button>
+          <button class="tool-btn" data-tool="blur" title="شطرنجی کردن اطلاعات محرمانه">🌫️ محو</button>
+          <button class="tool-btn" data-tool="redact" title="پوشاندن مشکی">⬛ سانسور</button>
+          <button class="tool-btn" data-tool="eraser" title="پاک‌کن سفید برای حذف نوشته روی سند">🧽 پاک‌کن</button>
+        </div>
+        <div class="control-row">
+          <label>نسبت برش:</label>
+          <select id="crop-aspect" class="select">
+            <option value="free">آزاد</option>
+            <option value="1">۱:۱ مربع</option>
+            <option value="1.3333">۴:۳</option>
+            <option value="1.7778">۱۶:۹</option>
+            <option value="0.7071">A4 عمودی</option>
+            <option value="1.4142">A4 افقی</option>
+            <option value="0.75">۳:۴ پرسنلی</option>
+          </select>
+        </div>
+        <div class="crop-bar" id="crop-bar" hidden>
+          <span id="crop-dims">—</span>
+          <button class="btn btn-sm btn-primary" id="btn-crop-apply">✅ اعمال برش</button>
+          <button class="btn btn-sm" id="btn-crop-cancel">لغو</button>
+        </div>
+        <div class="control-row">
+          <label>رنگ:</label>
+          <input type="color" id="tool-color" value="#dc2626" />
+          <label>ضخامت:</label>
+          <input type="range" id="tool-size" min="1" max="40" value="4" />
+        </div>
+        <div class="control-row">
+          <label>شفافیت:</label>
+          <input type="range" id="tool-opacity" min="15" max="100" value="100" />
+          <label>فونت:</label>
+          <input type="range" id="tool-font-size" min="14" max="96" value="34" />
+        </div>
+        <button class="btn btn-sm full-w" id="btn-reset-step" title="شروع دوباره شماره‌گذاری مراحل از ۱">↺ بازنشانی شماره مراحل</button>
+        <div class="mini-grid">
+          <button class="btn btn-sm" id="btn-rotate-right">↻ ۹۰°</button>
+          <button class="btn btn-sm" id="btn-rotate-left">↺ ۹۰°</button>
+          <button class="btn btn-sm" id="btn-flip-h">⇄ قرینه</button>
+        </div>
+      </div>
+
+      <!-- Toggleable Non-Destructive Stamps & Watermark Layers -->
+      <div class="rail-group stamp-panel">
+        <div class="rail-title">🔖 مهرها و واترمارک (فعال/غیرفعال)</div>
+
+        <label class="stamp-toggle">
+          <input type="checkbox" id="chk-stamp-custom" />
+          <span>مهر اسکن‌شده دفتر</span>
+        </label>
+        <div class="stamp-upload-row">
+          <label class="btn btn-sm" style="flex:1;justify-content:center;" title="عکس مهر دفتر روی کاغذ سفید را انتخاب کنید تا پس‌زمینه خودکار حذف شود">
+            📷 آپلود اسکن مهر
+            <input type="file" id="file-custom-stamp" accept="image/*" hidden />
+          </label>
+          <button class="btn btn-sm" id="btn-clear-stamp" title="حذف مهر ذخیره‌شده" hidden>🗑️</button>
+        </div>
+        <div id="custom-stamp-preview-wrap" class="custom-stamp-preview" hidden>
+          <img id="custom-stamp-preview" alt="پیش‌نمایش مهر دفتر" />
+        </div>
+
+        <label class="stamp-toggle">
+          <input type="checkbox" id="chk-stamp-office" />
+          <span>مهر متنی دفتر + تاریخ شمسی</span>
+        </label>
+        <label class="stamp-toggle">
+          <input type="checkbox" id="chk-stamp-copy" />
+          <span>مهر «کپی برابر اصل است»</span>
+        </label>
+        <label class="stamp-toggle">
+          <input type="checkbox" id="chk-stamp-paid" />
+          <span>مهر «پرداخت شد ✓»</span>
+        </label>
+        <label class="stamp-toggle">
+          <input type="checkbox" id="chk-stamp-secret" />
+          <span>مهر «محرمانه»</span>
+        </label>
+
+        <div class="stamp-controls-mini">
+          <div class="control-row">
+            <label>موقعیت:</label>
+            <select id="stamp-position" class="select">
+              <option value="bottom-left">پایین چپ</option>
+              <option value="bottom-right">پایین راست</option>
+              <option value="top-left">بالا چپ</option>
+              <option value="top-right">بالا راست</option>
+              <option value="center">مرکز صفحه</option>
+            </select>
+          </div>
+          <div class="stamp-size-list" aria-label="اندازه جداگانه هر مهر">
+            <div class="stamp-size-title">اندازه هر مهر (جداگانه):</div>
+            <div class="control-row stamp-size-row">
+              <label for="stamp-scale-custom">اسکن‌شده:</label>
+              <input type="range" id="stamp-scale-custom" class="stamp-scale-input" data-stamp-id="custom" min="50" max="180" value="100" />
+              <span class="stamp-range-val" id="stamp-scale-custom-val">۱۰۰٪</span>
+            </div>
+            <div class="control-row stamp-size-row">
+              <label for="stamp-scale-office">دفتر:</label>
+              <input type="range" id="stamp-scale-office" class="stamp-scale-input" data-stamp-id="office" min="50" max="180" value="100" />
+              <span class="stamp-range-val" id="stamp-scale-office-val">۱۰۰٪</span>
+            </div>
+            <div class="control-row stamp-size-row">
+              <label for="stamp-scale-copy">کپی برابر اصل:</label>
+              <input type="range" id="stamp-scale-copy" class="stamp-scale-input" data-stamp-id="copy" min="50" max="180" value="100" />
+              <span class="stamp-range-val" id="stamp-scale-copy-val">۱۰۰٪</span>
+            </div>
+            <div class="control-row stamp-size-row">
+              <label for="stamp-scale-paid">پرداخت شد:</label>
+              <input type="range" id="stamp-scale-paid" class="stamp-scale-input" data-stamp-id="paid" min="50" max="180" value="100" />
+              <span class="stamp-range-val" id="stamp-scale-paid-val">۱۰۰٪</span>
+            </div>
+            <div class="control-row stamp-size-row">
+              <label for="stamp-scale-secret">محرمانه:</label>
+              <input type="range" id="stamp-scale-secret" class="stamp-scale-input" data-stamp-id="secret" min="50" max="180" value="100" />
+              <span class="stamp-range-val" id="stamp-scale-secret-val">۱۰۰٪</span>
+            </div>
+          </div>
+          <div class="control-row">
+            <label>شفافیت:</label>
+            <input type="range" id="stamp-opacity" min="25" max="100" value="88" />
+          </div>
+        </div>
+
+        <p class="stamp-drag-hint">🖱️ مهر را روی تصویر بکشید و در جای دلخواه رها کنید (با ابزار «انتخاب»؛ لمس و قلم هم کار می‌کند). دستگیرهٔ گوشهٔ مهر هم اندازهٔ همان مهر را جداگانه تغییر می‌دهد.</p>
+
+        <div class="stamp-designer">
+          <div class="rail-title">🎨 طراح مهر</div>
+          <div class="control-row">
+            <label>مهر مورد طراحی:</label>
+            <select id="stamp-design-target" class="select">
+              <option value="office">مهر متنی دفتر</option>
+              <option value="copy">کپی برابر اصل است</option>
+              <option value="paid">پرداخت شد</option>
+              <option value="secret">محرمانه</option>
+            </select>
+          </div>
+          <div class="control-row">
+            <label>شکل مهر:</label>
+            <select id="stamp-shape" class="select">
+              <option value="rectangle">مستطیلی</option>
+              <option value="circle">دایره‌ای</option>
+              <option value="square">مربعی</option>
+            </select>
+            <label>رنگ جوهر:</label>
+            <input type="color" id="stamp-color" value="#0f4c81" />
+          </div>
+          <div class="stamp-line-editor">
+            <input type="text" id="stamp-line1" class="input stamp-line-input" placeholder="خط اول (خالی = خودکار)" />
+            <div class="control-row stamp-line-style-row">
+              <label for="stamp-line1-font">فونت خط اول:</label>
+              <select id="stamp-line1-font" class="select stamp-line-font">
+                <option value="default">پیش‌فرض</option>
+                <option value="titr">تیتر</option>
+                <option value="zar">زر</option>
+                <option value="nazanin">نازنین</option>
+                <option value="nastaliq">نستعلیق</option>
+                <option value="koodak">کودک</option>
+              </select>
+              <label for="stamp-line1-size">اندازه:</label>
+              <input type="range" id="stamp-line1-size" class="stamp-line-size" min="50" max="180" value="100" />
+              <span class="stamp-range-val" id="stamp-line1-size-val">۱۰۰٪</span>
+            </div>
+          </div>
+          <div class="stamp-line-editor">
+            <input type="text" id="stamp-line2" class="input stamp-line-input" placeholder="خط دوم (اختیاری)" />
+            <div class="control-row stamp-line-style-row">
+              <label for="stamp-line2-font">فونت خط دوم:</label>
+              <select id="stamp-line2-font" class="select stamp-line-font">
+                <option value="default">پیش‌فرض</option>
+                <option value="titr">تیتر</option>
+                <option value="zar">زر</option>
+                <option value="nazanin">نازنین</option>
+                <option value="nastaliq">نستعلیق</option>
+                <option value="koodak">کودک</option>
+              </select>
+              <label for="stamp-line2-size">اندازه:</label>
+              <input type="range" id="stamp-line2-size" class="stamp-line-size" min="50" max="180" value="85" />
+              <span class="stamp-range-val" id="stamp-line2-size-val">۸۵٪</span>
+            </div>
+          </div>
+          <div class="stamp-line-editor">
+            <input type="text" id="stamp-line3" class="input stamp-line-input" placeholder="خط سوم (اختیاری)" />
+            <div class="control-row stamp-line-style-row">
+              <label for="stamp-line3-font">فونت خط سوم:</label>
+              <select id="stamp-line3-font" class="select stamp-line-font">
+                <option value="default">پیش‌فرض</option>
+                <option value="titr">تیتر</option>
+                <option value="zar">زر</option>
+                <option value="nazanin">نازنین</option>
+                <option value="nastaliq">نستعلیق</option>
+                <option value="koodak">کودک</option>
+              </select>
+              <label for="stamp-line3-size">اندازه:</label>
+              <input type="range" id="stamp-line3-size" class="stamp-line-size" min="50" max="180" value="85" />
+              <span class="stamp-range-val" id="stamp-line3-size-val">۸۵٪</span>
+            </div>
+          </div>
+          <p class="stamp-font-hint">فونت‌های تیتر، زر، نازنین، نستعلیق و کودک از فونت‌های نصب‌شده روی همین رایانه خوانده می‌شوند؛ اگر نصب نباشند، متن با فونت پیش‌فرض نمایش داده می‌شود. در مهر دایره‌ای خط اول روی قوس بالا و خط سوم روی قوس پایین چیده می‌شود و متن وسط داخل دایرهٔ مرکزی قرار می‌گیرد، مثل مهر اسکن‌شدهٔ واقعی. مهر تک‌خطی مثل «محرمانه» و «پرداخت شد» خودکار وسط مهر می‌نشیند و اندازهٔ متنش متناسب با اندازهٔ مهر تنظیم می‌شود؛ با بزرگ و کوچک‌کردن هر مهر، فونت‌هایش هم متناسب تغییر می‌کنند.</p>
+          <label class="stamp-toggle">
+            <input type="checkbox" id="stamp-show-date" checked />
+            <span>تاریخ و ساعت شمسی خودکار</span>
+          </label>
+          <label class="stamp-toggle">
+            <input type="checkbox" id="stamp-divider" checked />
+            <span>خط جداکننده (در مهر دایره‌ای: دایرهٔ مرکزی دور متن)</span>
+          </label>
+          <label class="stamp-toggle">
+            <input type="checkbox" id="stamp-double-border" checked />
+            <span>قاب دوخطی مثل مهر واقعی</span>
+          </label>
+          <div class="control-row">
+            <label>نسبت عرض به ارتفاع:</label>
+            <input type="range" id="stamp-aspect" min="80" max="320" value="200" />
+            <span id="stamp-aspect-val" class="stamp-range-val">۲٫۰۰</span>
+          </div>
+          <div class="control-row">
+            <label>زاویه چرخش:</label>
+            <input type="range" id="stamp-rotation" min="-30" max="30" value="-4" />
+            <span id="stamp-rotation-val" class="stamp-range-val">-۴°</span>
+          </div>
+          <button class="btn btn-sm full-w" id="btn-stamp-design-reset">↺ بازنشانی طرح این مهر</button>
+        </div>
+
+        <label class="stamp-toggle" style="border-top:1px dashed var(--border);padding-top:6px;margin-top:2px;">
+          <input type="checkbox" id="chk-security-wm" />
+          <span>🛡️ واترمارک امنیتی کپی مدارک</span>
+        </label>
+        <input type="text" id="security-wm-text" class="input" style="padding:4px 6px;font-size:11px;" value="صرفاً جهت ارائه به سازمان مربوطه" placeholder="متن واترمارک روی کپی کارت ملی..." />
+      </div>
+
+      <!-- Cafenet & Pishkhan Quick Utilities -->
+      <div class="rail-group pishkhan-box">
+        <div class="rail-title">🏛️ ابزار سریع کافی‌نت و پیشخوان</div>
+        <button class="btn btn-sm full-w" id="btn-quick-autocrop">📐 برش خودکار حاشیه</button>
+        <button class="btn btn-sm full-w" id="btn-doc-scan">📄 اسکن اداری (حذف سایه + کاهش تونر)</button>
+        <label class="btn btn-sm full-w" title="چسباندن پشت کارت ملی یا سند دوم زیر تصویر فعلی در صفحه A4">
+          🪪 ترکیب پشت و رو کارت ملی (A4)
+          <input type="file" id="file-merge-back" accept="image/*" hidden />
+        </label>
+        <button class="btn btn-sm full-w" id="btn-photo-3x4" title="برش خودکار ۳×۴ (۳۰۰×۴۰۰ پیکسل) برای سامانه‌ها">🧑‍💼 عکس پرسنلی ۳×۴ (سنجش/سخا)</button>
+        <button class="btn btn-sm full-w" id="btn-photo-6up" title="چیدمان ۶ قطعه عکس ۳×۴ آماده چاپ روی کاغذ ۱۰×۱۵">🖼️ شیت ۶تایی عکس ۳×۴ چاپی</button>
+      </div>
+    </aside>
+
+    <!-- Center Canvas Workspace (Layered: Base + Non-Destructive Stamp Overlay) -->
+    <main class="canvas-stage" id="canvas-stage">
+      <div class="canvas-wrap" id="canvas-wrap">
+        <canvas id="editor-canvas" width="0" height="0"></canvas>
+        <canvas id="overlay-canvas"></canvas>
+      </div>
+      <div class="empty-canvas-hint" id="empty-hint" hidden>
+        <p>هنوز تصویری بارگذاری نشده است.</p>
+        <p>از آیکون اکستنشن اسکرین‌شات بگیرید یا دکمه «باز کردن عکس» را بزنید.</p>
+      </div>
+    </main>
+
+    <!-- Left Panel: Dynamic Content-Adaptive OCR & Field Extraction -->
+    <aside class="meta-panel">
+      <div class="panel-header">
+        <h3>🔍 استخراج هوشمند و پویا</h3>
+        <button class="btn btn-sm btn-accent" id="btn-run-ocr">⚡ استخراج خودکار</button>
+      </div>
+
+      <div class="ocr-mode-bar">
+        <label>روش OCR:</label>
+        <select id="ocr-provider-quick" class="select">
+          <option value="dom_offline">آفلاین فوری (متن و فیلدهای صفحه)</option>
+          <option value="ocr_space">OCR.space رایگان (فارسی — موتور ۳)</option>
+          <option value="openrouter_free">OpenRouter رایگان (Vision)</option>
+          <option value="ollama_local">آفلاین محلی Ollama (رایگان)</option>
+          <option value="avalai">AvalAI (درگاه ایران)</option>
+          <option value="gapgpt">GapGPT (درگاه ایران)</option>
+          <option value="custom_openai">سرویس دلخواه</option>
+        </select>
+      </div>
+      <div id="ocr-provider-config-note" class="ocr-provider-config-note"></div>
+
+      <div id="ocr-status" class="ocr-status" hidden></div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>عنوان سند / سایت</label>
+          <input type="text" id="meta-title" class="input" placeholder="عنوان خودکار از سایت..." />
+        </div>
+        <div class="field-2col">
+          <div class="field">
+            <label>دسته‌بندی موضوعی</label>
+            <input type="text" id="meta-category" class="input" list="category-suggestions" placeholder="تشخیص خودکار بر اساس سایت" />
+            <datalist id="category-suggestions">
+              <option value="سخا / نظام وظیفه و پلیس"></option>
+              <option value="ثنا / قوه قضائیه"></option>
+              <option value="خلافی و امور خودرو"></option>
+              <option value="املاک و اسکان"></option>
+              <option value="قبوض و انشعابات"></option>
+              <option value="سیم‌کارت و مخابرات"></option>
+              <option value="بانکی و مالیاتی"></option>
+              <option value="آموزشی / حوزوی / دانشگاهی"></option>
+              <option value="عمومی / سایر خدمات"></option>
+            </datalist>
+          </div>
+          <div class="field">
+            <label>تاریخ ثبت (شمسی)</label>
+            <input type="text" id="meta-date" class="input" dir="ltr" />
+          </div>
+        </div>
+
+        <div class="dynamic-section">
+          <div class="dynamic-header">
+            <span class="dynamic-title">✨ فیلدهای استخراج‌شده متناسب با این سایت</span>
+            <button class="btn-link" id="btn-add-field">+ افزودن فیلد</button>
+          </div>
+          <div id="dynamic-fields-list" class="dynamic-fields-list"></div>
+          <div id="dynamic-empty-hint" class="dynamic-empty" hidden>
+            فیلدی شناسایی نشد. روی «⚡ استخراج خودکار» یا «+ افزودن فیلد» بزنید.
+          </div>
+        </div>
+
+        <div class="field">
+          <label>یادداشت اپراتور</label>
+          <input type="text" id="meta-notes" class="input" placeholder="توضیحات تکمیلی..." />
+        </div>
+
+        <div class="field">
+          <div class="field-label-row">
+            <label>متن کامل استخراج‌شده (قابل جستجو)</label>
+            <button class="btn-link" id="btn-reparse">🔄 کشف مجدد فیلدها از متن</button>
+          </div>
+          <textarea id="meta-ocr-text" class="textarea" rows="4" placeholder="متن استخراج‌شده اینجا نمایش داده می‌شود..."></textarea>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="chk-sync-drive" checked />
+          <span>ارسال خودکار به گوگل درایو هنگام ذخیره</span>
+        </label>
+      </div>
+    </aside>
+  </div>
+
+  <!-- CamScanner Studio Modal -->
+  <div class="modal-backdrop no-print" id="scanner-modal" hidden>
+    <div class="scanner-dialog card">
+      <div class="dialog-header">
+        <h3>✨ استودیو اسکنر هوشمند (مشابه CamScanner)</h3>
+        <button class="btn btn-sm" id="btn-close-scanner">✕ بستن</button>
+      </div>
+      <div class="scanner-body">
+        <div class="scanner-controls">
+          <div class="rail-title">۱. برش و اصلاح کجی / پرسپکتیو</div>
+          <button class="btn btn-sm full-w" id="scan-btn-autocrop">📐 برش خودکار حاشیه سند</button>
+          <button class="btn btn-sm full-w" id="scan-btn-detect-doc">🎯 تشخیص خودکار گوشه‌های سند</button>
+          <button class="btn btn-sm full-w" id="scan-btn-auto-deskew">🧭 راست‌کردن خودکار کجی متن</button>
+          <label class="checkbox-row">
+            <input type="checkbox" id="scan-chk-perspective" />
+            <span>اصلاح پرسپکتیو ۴ گوشه (کشیدن نقاط آبی روی تصویر)</span>
+          </label>
+          <button class="btn btn-sm btn-accent full-w" id="scan-btn-apply-perspective" hidden>✅ اعمال اصلاح پرسپکتیو ۴ گوشه</button>
+
+          <div class="field">
+            <label>راست کردن کجی تصویر (زاویه: <span id="scan-angle-val">0°</span>)</label>
+            <input type="range" id="scan-angle" min="-15" max="15" step="0.5" value="0" />
+          </div>
+
+          <div class="rail-title" style="margin-top:6px;">۲. فیلترهای CamScanner و حذف سایه</div>
+          <div class="preset-grid">
+            <button class="btn btn-sm scan-preset" data-preset="original">اصلی</button>
+            <button class="btn btn-sm scan-preset active" data-preset="magic_color">✨ رنگ جادویی</button>
+            <button class="btn btn-sm scan-preset" data-preset="photo">🖼️ عکس و کارت رنگی</button>
+            <button class="btn btn-sm scan-preset" data-preset="clean_bw">📄 سیاه‌وسفید اداری</button>
+            <button class="btn btn-sm scan-preset" data-preset="crisp_gray">🩶 خاکستری خوانا</button>
+            <button class="btn btn-sm" id="scan-btn-compare" title="نگه دارید تا تصویر اصلی دیده شود">👁️ مقایسه با اصل</button>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="scan-remove-shadow" checked />
+            <span>☀️ حذف سایه و یکنواخت‌سازی نور صفحه</span>
+          </label>
+          <div class="field">
+            <label>قدرت حذف سایه: <span id="scan-shadow-val">78</span></label>
+            <input type="range" id="scan-shadow" min="0" max="100" value="78" />
+          </div>
+
+          <div class="field">
+            <label>روشنایی (Brightness): <span id="scan-bright-val">0</span></label>
+            <input type="range" id="scan-bright" min="-60" max="60" value="0" />
+          </div>
+          <div class="field">
+            <label>کنتراست (Contrast): <span id="scan-contrast-val">0</span></label>
+            <input type="range" id="scan-contrast" min="-50" max="80" value="0" />
+          </div>
+          <div class="field">
+            <label>اشباع رنگ: <span id="scan-saturation-val">10</span></label>
+            <input type="range" id="scan-saturation" min="-60" max="70" value="10" />
+          </div>
+          <div class="field">
+            <label>کاهش نویز: <span id="scan-denoise-val">22</span></label>
+            <input type="range" id="scan-denoise" min="0" max="100" value="22" />
+          </div>
+          <div class="field">
+            <label>وضوح متن (Sharpness): <span id="scan-sharp-val">42</span></label>
+            <input type="range" id="scan-sharp" min="0" max="100" value="42" />
+          </div>
+          <p class="scan-hint">پیش‌نمایش روی نسخهٔ کوچک و اعمال نهایی روی تصویر کامل انجام می‌شود؛ رنگ جادویی جدید سایه را حذف می‌کند بدون اینکه مهر و رنگ‌ها را بسوزاند.</p>
+
+          <div style="display:flex;gap:8px;margin-top:auto;">
+            <button class="btn btn-primary" id="scan-btn-apply" style="flex:1;">✅ اعمال تغییرات روی سند</button>
+            <button class="btn" id="scan-btn-reset">↺ بازنشانی</button>
+          </div>
+        </div>
+
+        <div class="scanner-preview-pane">
+          <div class="scanner-stage" id="scanner-stage">
+            <canvas id="scanner-preview-canvas"></canvas>
+            <svg id="perspective-svg" class="perspective-svg" hidden>
+              <polygon id="perspective-poly" fill="rgba(14,165,233,0.14)" stroke="#0284c7" stroke-width="2" stroke-dasharray="6,4" />
+            </svg>
+            <div class="corner-handle" data-corner="0" hidden></div>
+            <div class="corner-handle" data-corner="1" hidden></div>
+            <div class="corner-handle" data-corner="2" hidden></div>
+            <div class="corner-handle" data-corner="3" hidden></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Special Print Studio Modal -->
+  <div class="modal-backdrop no-print" id="print-modal" hidden>
+    <div class="print-dialog card">
+      <div class="dialog-header">
+        <h3>🖨️ استودیو پرینت ویژه دفاتر پیشخوان و کافی‌نت</h3>
+        <button class="btn btn-sm" id="btn-close-print">✕ بستن</button>
+      </div>
+      <div class="print-body">
+        <div class="print-controls">
+          <div class="field">
+            <label>سایز کاغذ</label>
+            <select id="print-paper" class="select">
+              <option value="A4" selected>A4 اداری (210 × 297 mm)</option>
+              <option value="A5">A5 نیم‌برگ (148 × 210 mm)</option>
+              <option value="A3">A3 بزرگ (297 × 420 mm)</option>
+              <option value="A6">A6 کوچک (105 × 148 mm)</option>
+              <option value="Letter">Letter (216 × 279 mm)</option>
+              <option value="Legal">Legal (216 × 356 mm)</option>
+              <option value="thermal80">فیش پرینتر حرارتی (80mm)</option>
+              <option value="thermal58">فیش پرینتر حرارتی (58mm)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>جهت صفحه</label>
+            <select id="print-orient" class="select">
+              <option value="auto" selected>خودکار بر اساس تصویر</option>
+              <option value="portrait">عمودی (Portrait)</option>
+              <option value="landscape">افقی (Landscape)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>نحوه چیدمان</label>
+            <select id="print-layout" class="select">
+              <option value="fit">تناسب در یک صفحه (Fit to Page)</option>
+              <option value="multipage">تقسیم خودکار چندصفحه‌ای (مناسب اسکرین‌شات بلند)</option>
+              <option value="2up">چاپ ۲تایی در یک برگ (صرفه‌جویی کاغذ)</option>
+              <option value="4up">چاپ ۴تایی در یک برگ</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>رنگ و مصرف تونر</label>
+            <select id="print-color" class="select">
+              <option value="normal">رنگی / اصلی</option>
+              <option value="grayscale">سیاه‌وسفید (کاهش مصرف تونر)</option>
+              <option value="highcontrast">سیاه‌وسفید پُرکنتراست (حالت سند اداری)</option>
+            </select>
+          </div>
+          <div class="field-2col">
+            <div class="field">
+              <label>حاشیه کاغذ</label>
+              <select id="print-margin" class="select">
+                <option value="0">بدون حاشیه</option>
+                <option value="5">باریک (۵mm)</option>
+                <option value="10" selected>معمولی (۱۰mm)</option>
+                <option value="15">پهن (۱۵mm)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>مقیاس تصویر</label>
+              <select id="print-scale" class="select">
+                <option value="fit" selected>متناسب با صفحه</option>
+                <option value="fill">پرکردن صفحه (برش لبه‌ها)</option>
+                <option value="actual">اندازه واقعی ۱۰۰٪</option>
+                <option value="90">۹۰٪</option>
+                <option value="75">۷۵٪</option>
+                <option value="50">۵۰٪</option>
+              </select>
+            </div>
+          </div>
+          <div class="print-size-note" id="print-size-note">اندازه چاپ: A4</div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="print-header" checked />
+            <span>چاپ سربرگ دفتر پیشخوان + تاریخ شمسی</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="print-footer" checked />
+            <span>چاپ پاورقی (مشخصات کلیدی سند و جای مهر/امضا)</span>
+          </label>
+          <button class="btn btn-primary full-w" id="btn-execute-print">🖨️ اجرای پرینت</button>
+        </div>
+        <div class="print-preview-pane">
+          <div class="preview-title">پیش‌نمایش چاپ</div>
+          <div id="print-preview-container" class="print-preview-container"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Advanced Export Modal: format, dimensions, print size, target bytes -->
+  <div class="modal-backdrop no-print" id="export-modal" hidden>
+    <div class="export-dialog card">
+      <div class="dialog-header">
+        <h3>💾 ذخیره تصویر با اندازه و حجم دلخواه</h3>
+        <button class="btn btn-sm" id="btn-close-export">✕ بستن</button>
+      </div>
+      <div class="export-body">
+        <div class="field">
+          <label>نام فایل</label>
+          <input type="text" id="export-filename" class="input" dir="ltr" />
+        </div>
+        <div class="field-2col">
+          <div class="field">
+            <label>قالب</label>
+            <select id="export-format" class="select">
+              <option value="jpg" selected>JPG (مناسب سامانه و چاپ)</option>
+              <option value="png">PNG (بدون افت کیفیت)</option>
+              <option value="webp">WebP (حجم کمتر)</option>
+              <option value="pdf">PDF (سند آماده چاپ)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>کیفیت JPG/WebP/PDF: <span id="export-quality-val">92٪</span></label>
+            <input type="range" id="export-quality" min="35" max="100" value="92" />
+          </div>
+        </div>
+
+        <div class="rail-title">ابعاد خروجی (پیکسل)</div>
+        <div class="export-dims">
+          <div class="field">
+            <label>عرض</label>
+            <input type="number" id="export-width" class="input" min="16" max="20000" dir="ltr" />
+          </div>
+          <span class="export-x">×</span>
+          <div class="field">
+            <label>ارتفاع</label>
+            <input type="number" id="export-height" class="input" min="16" max="20000" dir="ltr" />
+          </div>
+          <label class="checkbox-row export-lock">
+            <input type="checkbox" id="export-lock" checked />
+            <span>حفظ نسبت</span>
+          </label>
+        </div>
+        <div class="export-presets">
+          <button class="btn btn-sm export-preset" data-scale="1">اندازه اصلی</button>
+          <button class="btn btn-sm export-preset" data-scale="0.75">۷۵٪</button>
+          <button class="btn btn-sm export-preset" data-scale="0.5">۵۰٪</button>
+          <button class="btn btn-sm export-preset" data-width="2480">A4 ‏300dpi</button>
+          <button class="btn btn-sm export-preset" data-width="1748">A5 ‏300dpi</button>
+          <button class="btn btn-sm export-preset" data-width="1240">A4 ‏150dpi</button>
+          <button class="btn btn-sm export-preset" data-width="1080">عرض 1080</button>
+          <button class="btn btn-sm export-preset" data-width="800">عرض 800</button>
+        </div>
+
+        <div class="rail-title">اندازه چاپی</div>
+        <div class="field-2col">
+          <div class="field">
+            <label>عرض چاپ (میلی‌متر)</label>
+            <input type="number" id="export-print-width" class="input" min="10" max="1000" step="0.1" dir="ltr" />
+          </div>
+          <div class="field">
+            <label>رزولوشن چاپ (DPI)</label>
+            <select id="export-dpi" class="select">
+              <option value="72">72 (نمایشگر)</option>
+              <option value="150">150 (اداری)</option>
+              <option value="200">200</option>
+              <option value="300" selected>300 (چاپ شارپ)</option>
+              <option value="600">600</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="rail-title">حجم هدف</div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="export-target-enabled" />
+          <span>حجم فایل از مقدار زیر بیشتر نشود</span>
+        </label>
+        <div class="export-target-row">
+          <input type="number" id="export-target-size" class="input" min="10" value="200" dir="ltr" />
+          <select id="export-target-unit" class="select">
+            <option value="KB" selected>کیلوبایت KB</option>
+            <option value="MB">مگابایت MB</option>
+          </select>
+          <select id="export-target-preset" class="select">
+            <option value="">پیش‌فرض سامانه...</option>
+            <option value="70">سنجش / عکس ۳×۴ — 70KB</option>
+            <option value="200">سخا / ثنا — 200KB</option>
+            <option value="500">تأمین اجتماعی — 500KB</option>
+            <option value="1024">۱ مگابایت</option>
+          </select>
+        </div>
+        <p class="scan-hint">برای رسیدن به حجم هدف، اول کیفیت کم می‌شود تا ابعاد حفظ شود؛ فقط اگر کافی نبود، ابعاد هم به‌تدریج کوچک می‌شود. PNG کیفیت قابل تنظیم ندارد و فقط با کاهش ابعاد سبک می‌شود.</p>
+
+        <div class="field-2col" id="export-pdf-options" hidden>
+          <div class="field">
+            <label>اندازه صفحه PDF</label>
+            <select id="export-pdf-page" class="select">
+              <option value="A4" selected>A4</option>
+              <option value="A5">A5</option>
+              <option value="A3">A3</option>
+              <option value="Letter">Letter</option>
+              <option value="Legal">Legal</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>جهت و تقسیم صفحه</label>
+            <select id="export-pdf-layout" class="select">
+              <option value="auto-fit" selected>خودکار — یک صفحه</option>
+              <option value="auto-multipage">خودکار — چندصفحه‌ای برای تصویر بلند</option>
+              <option value="portrait-fit">عمودی — یک صفحه</option>
+              <option value="landscape-fit">افقی — یک صفحه</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="export-estimate" id="export-estimate">حجم تقریبی: —</div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-primary" id="btn-do-export" style="flex:1;">⬇️ دانلود فایل</button>
+          <button class="btn" id="btn-export-copy">📋 کپی تصویر</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated Print Sheet (visible only when printing) -->
+  <div id="print-output-area" class="print-only"></div>
+
+  <script src="js/jalali.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/extractor.js"></script>
+  <script src="js/mohaseb.js"></script>
+  <script src="js/ocr.js"></script>
+  <script src="js/drive-sync.js"></script>
+  <script src="js/scanner-engine.js"></script>
+  <script src="js/stamp-layout.js"></script>
+  <script src="js/editor.js"></script>
+</body>
+</html>

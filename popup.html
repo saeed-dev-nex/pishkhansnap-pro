@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>پیشخوان‌اسنپ پرو</title>
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/popup.css" />
+</head>
+<body>
+  <header class="popup-header">
+    <div class="brand">
+      <div class="brand-icon">📸</div>
+      <div>
+        <h1>پیشخوان‌اسنپ پرو</h1>
+        <p class="subtitle">اسکرین‌شات، OCR و بایگانی دفاتر پیشخوان</p>
+      </div>
+    </div>
+    <span class="badge badge-accent" id="jalali-today">...</span>
+  </header>
+
+  <main class="popup-main">
+    <div class="section-label">انواع اسکرین‌شات</div>
+    <div class="capture-grid">
+      <button class="capture-btn" data-mode="visible">
+        <span class="icon">🖥️</span>
+        <span class="title">بخش قابل دید</span>
+        <span class="hint">Alt+Shift+V</span>
+      </button>
+
+      <button class="capture-btn" data-mode="fullpage">
+        <span class="icon">📜</span>
+        <span class="title">تمام صفحه</span>
+        <span class="hint">Alt+Shift+F</span>
+      </button>
+
+      <button class="capture-btn" data-mode="region">
+        <span class="icon">✂️</span>
+        <span class="title">بخش منتخب</span>
+        <span class="hint">Alt+Shift+R</span>
+      </button>
+
+      <button class="capture-btn" data-mode="modal">
+        <span class="icon">🪟</span>
+        <span class="title">پاپ‌آپ و مودال</span>
+        <span class="hint">تشخیص هوشمند</span>
+      </button>
+
+      <button class="capture-btn capture-btn-wide" data-mode="modal-scroll">
+        <span class="icon">📑</span>
+        <div class="text-wrap">
+          <span class="title">پاپ‌آپ و مودال اسکرول‌دار (کامل)</span>
+          <span class="hint">اسکرول خودکار داخل پنجره‌های سخا، ثنا و سامانه‌ها • Alt+Shift+M</span>
+        </div>
+      </button>
+    </div>
+
+    <div id="popup-error" class="error-box" hidden></div>
+
+    <div class="quick-actions">
+      <button class="btn btn-primary" id="btn-dashboard">
+        📊 داشبورد جامع و دیتابیس
+      </button>
+      <button class="btn" id="btn-open-editor">
+        🎨 ادیتور و پرینت (باز کردن تصویر)
+      </button>
+    </div>
+  </main>
+
+  <footer class="popup-footer">
+    <span id="db-count">در حال بررسی دیتابیس...</span>
+    <span class="iran-badge">🇮🇷 سازگار با اینترنت ایران</span>
+  </footer>
+
+  <script src="js/jalali.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/popup.js"></script>
+</body>
+</html>
