@@ -87,7 +87,7 @@ async function ensureContentScript(tabId) {
   }
   await chrome.scripting.executeScript({
     target: { tabId },
-    files: ['js/content.js']
+    files: ['js/fullpage-layout.js', 'js/content.js']
   });
   return true;
 }

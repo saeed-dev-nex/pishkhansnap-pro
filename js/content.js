@@ -14,7 +14,12 @@
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  function requestVisibleSlice() {
+  // Chrome allows roughly two captureVisibleTab calls per second. The old
+  // full-page loop captured every ~380ms, so tall pages could die on the
+  // quota mid-stitch. Pace every slice request and retry quota errors.
+  let lastSliceCaptureStartedAt = 0;
+
+  function requestVisibleSliceOnce() {
     return new Promise((resolve, reject) => {
       chrome.runtime.sendMessage({ type: 'PS_CAPTURE_VISIBLE_SLICE' }, (res) => {
         if (chrome.runtime.lastError || !res || !res.ok) {
@@ -24,6 +29,28 @@
         }
       });
     });
+  }
+
+  async function requestVisibleSlice() {
+    const layout = window.FullPageLayout;
+    const minInterval = layout ? layout.MIN_CAPTURE_INTERVAL_MS : 550;
+    let lastError = null;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const waitMs = layout
+        ? layout.nextCaptureDelayMs(lastSliceCaptureStartedAt, Date.now(), minInterval)
+        : Math.max(0, minInterval - (Date.now() - lastSliceCaptureStartedAt));
+      if (waitMs > 0) await sleep(waitMs);
+      lastSliceCaptureStartedAt = Date.now();
+      try {
+        return await requestVisibleSliceOnce();
+      } catch (err) {
+        lastError = err;
+        const quota = /MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND|quota|too many/i.test(err.message || '');
+        if (!quota || attempt === 3) throw err;
+        await sleep(750);
+      }
+    }
+    throw lastError || new Error('خطا در دریافت تصویر');
   }
 
   function loadImage(dataUrl) {
@@ -282,30 +309,178 @@
   }
 
   // ==================== 1. FULL PAGE CAPTURE ====================
+  //
+  // Root cause of the "only the visible part" bug: the old loop assumed the
+  // window is always the scroller and never verified that scrolling actually
+  // moved. On app-shell pages (html/body overflow hidden, content in one
+  // inner pane — common in سامانه‌ها) window.scrollTo() is a no-op and the
+  // document height equals the viewport, so exactly one visible slice was
+  // captured. CSS scroll-behavior:smooth made it worse elsewhere: after a
+  // fixed 320ms wait the page was still animating, the source-offset math
+  // produced empty slices, and those were silently skipped. The capture
+  // pacing also violated Chrome's captureVisibleTab quota, and the error
+  // banner was removed by the finally block before the user could see it.
+  //
+  // The fix: pick the real scroller (document first; dominant inner pane
+  // only when the document cannot scroll), force instant scrolling, wait
+  // until the scroll position actually settles at the requested offset,
+  // pace/retry slice captures, and fail loudly instead of stitching a
+  // repeated or blank image.
+
+  function getDocumentHeight() {
+    const doc = document.documentElement;
+    const body = document.body;
+    return Math.max(
+      body ? body.scrollHeight : 0,
+      doc ? doc.scrollHeight : 0,
+      body ? body.offsetHeight : 0,
+      doc ? doc.offsetHeight : 0,
+      window.innerHeight
+    );
+  }
+
+  function findDominantScrollContainer() {
+    const layout = window.FullPageLayout;
+    if (!layout || !document.body) return null;
+    // A scrollable document always wins; don't scan the whole DOM for a
+    // fallback pane that would not be used.
+    if (getDocumentHeight() - window.innerHeight > 8) return null;
+    const candidates = [];
+    document.querySelectorAll('*').forEach((el) => {
+      if (el.id === 'ps-progress-banner') return;
+      if (!el || el === document.body || el === document.documentElement) return;
+      if (!el.clientHeight || el.scrollHeight <= el.clientHeight + 12) return;
+      const rect = el.getBoundingClientRect();
+      // A pane hanging off the top/left edge cannot be cropped faithfully.
+      if (rect.top < -2 || rect.left < -2) return;
+      const visibleWidth = Math.max(0, Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0));
+      const visibleHeight = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0));
+      if (visibleWidth < window.innerWidth * 0.55 || visibleHeight < window.innerHeight * 0.55) return;
+      candidates.push({
+        el,
+        overflowY: window.getComputedStyle(el).overflowY,
+        clientWidth: el.clientWidth,
+        clientHeight: el.clientHeight,
+        scrollHeight: el.scrollHeight,
+        visibleWidth,
+        visibleHeight
+      });
+    });
+    const choice = layout.chooseScroller({
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+      documentScrollHeight: getDocumentHeight(),
+      containers: candidates
+    });
+    return choice.kind === 'container' ? candidates[choice.containerIndex].el : null;
+  }
+
+  async function waitForScrollSettle(getPosition, target) {
+    const deadline = Date.now() + 1600;
+    let lastPosition = getPosition();
+    let stablePolls = 0;
+    while (Date.now() < deadline) {
+      const position = getPosition();
+      if (Math.abs(position - target) <= 1) break;
+      if (Math.abs(position - lastPosition) <= 0.5) {
+        stablePolls++;
+        // Position stopped moving away from the target: the scroller is
+        // clamped or refusing. Let the caller decide whether that is the
+        // expected final-slice clamp or a hard failure.
+        if (stablePolls >= 4) break;
+      } else {
+        stablePolls = 0;
+      }
+      lastPosition = position;
+      await sleep(50);
+    }
+    // Two frames so lazy content / sticky layout paints before capture.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await sleep(60);
+    return getPosition();
+  }
+
   async function captureFullPage(tabInfo) {
+    const layout = window.FullPageLayout;
+    if (!layout) {
+      showCaptureError(new Error('ماژول اسکرین‌شات تمام صفحه بارگذاری نشده است؛ صفحه را تازه‌سازی کنید و دوباره تلاش کنید.'));
+      return;
+    }
+
     const dpr = window.devicePixelRatio || 1;
     const origScrollX = window.scrollX;
     const origScrollY = window.scrollY;
-    const origOverflow = document.documentElement.style.overflow;
+    const container = findDominantScrollContainer();
+    const origContainerScrollTop = container ? container.scrollTop : 0;
 
-    const totalHeight = Math.max(
-      document.body.scrollHeight,
-      document.documentElement.scrollHeight,
-      document.body.offsetHeight,
-      document.documentElement.offsetHeight
-    );
-    const viewWidth = window.innerWidth;
-    const viewHeight = window.innerHeight;
+    // The scroller abstraction: document normally, dominant inner pane for
+    // app-shell pages where the window itself cannot scroll.
+    const scroller = container
+      ? {
+          kind: 'container',
+          element: container,
+          getTotalHeight: () => container.scrollHeight,
+          getSliceHeight: () => {
+            const rect = container.getBoundingClientRect();
+            const visible = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
+            return Math.max(1, Math.min(container.clientHeight, Math.floor(visible)));
+          },
+          getCrop: () => {
+            const rect = container.getBoundingClientRect();
+            const x = Math.max(0, rect.left);
+            const y = Math.max(0, rect.top);
+            return {
+              x,
+              y,
+              width: Math.max(1, Math.min(rect.width, window.innerWidth - x)),
+              height: Math.max(1, Math.min(rect.height, window.innerHeight - y))
+            };
+          },
+          getPosition: () => container.scrollTop,
+          setPosition: (y) => {
+            container.scrollTop = y;
+          }
+        }
+      : {
+          kind: 'document',
+          element: document.scrollingElement || document.documentElement,
+          getTotalHeight: getDocumentHeight,
+          getSliceHeight: () => window.innerHeight,
+          getCrop: () => ({ x: 0, y: 0, width: window.innerWidth, height: window.innerHeight }),
+          getPosition: () => window.scrollY,
+          setPosition: (y) => {
+            try {
+              window.scrollTo({ left: 0, top: y, behavior: 'instant' });
+            } catch (_) {
+              window.scrollTo(0, y);
+            }
+            const el = document.scrollingElement;
+            if (el && Math.abs(el.scrollTop - y) > 1 && Math.abs(window.scrollY - y) > 1) {
+              el.scrollTop = y;
+            }
+          }
+        };
 
-    const maxSafeHeight = Math.min(totalHeight, Math.floor(28000 / dpr));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(viewWidth * dpr);
-    canvas.height = Math.round(maxSafeHeight * dpr);
-    const ctx = canvas.getContext('2d');
+    // Force instant scrolling: a site's CSS scroll-behavior:smooth would
+    // otherwise leave the page mid-animation at capture time.
+    const styleTargets = [document.documentElement, document.body, container].filter(Boolean);
+    const savedStyles = styleTargets.map((el) => ({
+      el,
+      scrollBehavior: el.style.scrollBehavior,
+      overflowAnchor: el.style.overflowAnchor
+    }));
+    styleTargets.forEach((el) => {
+      el.style.scrollBehavior = 'auto';
+      el.style.overflowAnchor = 'none';
+    });
 
+    // Fixed/sticky elements: shown on the first slice, hidden afterwards so
+    // headers do not repeat down the stitched image. Never hide the inner
+    // scroller itself or an ancestor of it (that would blank the capture).
     const fixedEls = [];
     document.querySelectorAll('*').forEach((el) => {
       if (el.id === 'ps-progress-banner') return;
+      if (container && (el === container || el.contains(container))) return;
       const st = window.getComputedStyle(el);
       if (st.position === 'fixed' || st.position === 'sticky') {
         fixedEls.push({ el, prevVis: el.style.visibility });
@@ -316,74 +491,185 @@
     const domText = extractCleanText(document.body);
     const domFields = extractDomFields(document.body);
 
+    let captureError = null;
     try {
-      let y = 0;
-      let frameIndex = 0;
+      let plan = layout.planFullPageCapture({
+        totalHeight: scroller.getTotalHeight(),
+        viewportHeight: scroller.getSliceHeight(),
+        dpr
+      });
 
-      while (y < maxSafeHeight) {
-        window.scrollTo(0, y);
-        await sleep(320);
+      let canvas = null;
+      let ctx = null;
+      const ensureCanvas = (widthPx, heightPx) => {
+        if (!canvas) {
+          canvas = document.createElement('canvas');
+          canvas.width = widthPx;
+          canvas.height = heightPx;
+          ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          return;
+        }
+        if (heightPx > canvas.height) {
+          const grown = document.createElement('canvas');
+          grown.width = canvas.width;
+          grown.height = heightPx;
+          const gctx = grown.getContext('2d');
+          gctx.fillStyle = '#ffffff';
+          gctx.fillRect(0, 0, grown.width, grown.height);
+          gctx.drawImage(canvas, 0, 0);
+          canvas = grown;
+          ctx = gctx;
+        }
+      };
 
-        if (frameIndex > 0) {
+      let destY = 0;
+      let sliceIndex = 0;
+      let previousActual = null;
+
+      while (destY < plan.captureHeightCss) {
+        if (sliceIndex >= 200) {
+          throw new Error('صفحه بیش از حد بلند است و تصویربرداری تمام صفحه متوقف شد.');
+        }
+        const sliceHeightCss = Math.min(
+          scroller.getSliceHeight(),
+          plan.captureHeightCss - destY
+        );
+        const slice = {
+          destY,
+          requestedScrollY: Math.min(destY, plan.maxScrollY),
+          heightCss: sliceHeightCss
+        };
+
+        scroller.setPosition(slice.requestedScrollY);
+        let actualY = await waitForScrollSettle(scroller.getPosition, slice.requestedScrollY);
+        if (Math.abs(actualY - slice.requestedScrollY) > 2) {
+          // One retry for scroll anchoring / late layout shifts.
+          scroller.setPosition(slice.requestedScrollY);
+          actualY = await waitForScrollSettle(scroller.getPosition, slice.requestedScrollY);
+        }
+
+        // Verify the page really moved. Stitching the same viewport over
+        // and over (or blank slices) is exactly the reported bug; surface
+        // it as an error instead of shipping a wrong image.
+        if (
+          slice.requestedScrollY > 8 &&
+          Math.abs(actualY - slice.requestedScrollY) > 2 &&
+          (previousActual === null || Math.abs(actualY - previousActual) <= 1)
+        ) {
+          throw new Error(
+            'صفحه هنگام اسکرین‌شات تمام صفحه اسکرول نشد؛ ممکن است محتوای اصلی داخل کادری باشد که اجازهٔ اسکرول خودکار نمی‌دهد. از حالت «مودال اسکرول‌دار» روی همان کادر استفاده کنید.'
+          );
+        }
+        previousActual = actualY;
+
+        if (sliceIndex > 0) {
           fixedEls.forEach(({ el }) => {
             el.style.visibility = 'hidden';
           });
         }
 
-        banner.textContent = `در حال تصویربرداری تمام صفحه... (${Math.min(100, Math.round(((y + viewHeight) / maxSafeHeight) * 100))}٪)`;
+        banner.textContent = `در حال تصویربرداری تمام صفحه... (${Math.min(100, Math.round(((destY + sliceHeightCss) / plan.captureHeightCss) * 100))}٪)`;
         hideBannerTemporarily(true);
         await sleep(60);
-
-        const dataUrl = await requestVisibleSlice();
-        hideBannerTemporarily(false);
-
-        const img = await loadImage(dataUrl);
-        const actualY = window.scrollY;
-        const remaining = maxSafeHeight - actualY;
-        const drawHeightCss = Math.min(viewHeight, remaining);
-
-        const srcYCss = Math.max(0, y - actualY);
-        const srcH = Math.min(img.height - Math.round(srcYCss * dpr), Math.round(drawHeightCss * dpr));
-
-        if (srcH > 0) {
-          ctx.drawImage(
-            img,
-            0,
-            Math.round(srcYCss * dpr),
-            img.width,
-            srcH,
-            0,
-            Math.round(y * dpr),
-            canvas.width,
-            srcH
-          );
+        let dataUrl;
+        try {
+          dataUrl = await requestVisibleSlice();
+        } finally {
+          hideBannerTemporarily(false);
         }
+        const img = await loadImage(dataUrl);
+        const crop = scroller.getCrop();
+        const canvasWidthPx =
+          scroller.kind === 'document' ? img.width : Math.round(crop.width * dpr);
+        ensureCanvas(canvasWidthPx, plan.canvasHeightPx);
 
-        y += viewHeight;
-        frameIndex++;
-        if (frameIndex > 60) break;
+        const rect = layout.sliceSourceRect({
+          slice,
+          actualScrollY: actualY,
+          cropTopCss: crop.y,
+          imageHeightPx: img.height,
+          canvasHeightPx: canvas.height,
+          dpr
+        });
+        if (!rect) {
+          throw new Error('چسباندن بخش‌های اسکرین‌شات تمام صفحه ناموفق بود؛ دوباره تلاش کنید.');
+        }
+        ctx.drawImage(
+          img,
+          Math.round(crop.x * dpr),
+          rect.srcY,
+          canvas.width,
+          rect.heightPx,
+          0,
+          rect.destY,
+          canvas.width,
+          rect.heightPx
+        );
+
+        destY += sliceHeightCss;
+        sliceIndex++;
+
+        // Lazy-loaded pages can grow while scrolling; extend the plan (and
+        // canvas) instead of stopping at the initially measured height.
+        const grownTotal = scroller.getTotalHeight();
+        if (grownTotal > plan.totalHeight) {
+          plan = layout.planFullPageCapture({
+            totalHeight: grownTotal,
+            viewportHeight: scroller.getSliceHeight(),
+            dpr
+          });
+          ensureCanvas(canvas.width, plan.canvasHeightPx);
+        }
       }
 
-      const finalDataUrl = canvas.toDataURL('image/png');
+      if (!canvas) {
+        throw new Error('اسکرین‌شات تمام صفحه تصویری تولید نکرد.');
+      }
+
+      const warnings = [];
+      if (plan.truncated) {
+        warnings.push(
+          `صفحه بسیار بلند بود و اسکرین‌شات در سقف ایمنی ${Math.round(plan.captureHeightCss).toLocaleString('fa-IR')} پیکسل بریده شد؛ بخش پایینی صفحه در تصویر نیست.`
+        );
+      }
+      if (scroller.kind === 'container') {
+        warnings.push('محتوای اصلی این صفحه داخل کادر اسکرول‌دار بود و همان کادر به‌طور کامل از بالا تا پایین گرفته شد.');
+      }
+
       sendCaptureComplete({
-          mode: 'fullpage',
-          dataUrl: finalDataUrl,
-          pageUrl: tabInfo.url,
-          pageTitle: tabInfo.title,
-          domText,
-          domFields,
-          capturedAt: new Date().toISOString()
+        mode: 'fullpage',
+        dataUrl: canvas.toDataURL('image/png'),
+        pageUrl: tabInfo.url,
+        pageTitle: tabInfo.title,
+        domText,
+        domFields,
+        captureWarning: warnings.join(' '),
+        capturedAt: new Date().toISOString()
       });
     } catch (err) {
-      showCaptureError(err);
+      captureError = err;
     } finally {
       fixedEls.forEach(({ el, prevVis }) => {
         el.style.visibility = prevVis;
       });
-      document.documentElement.style.overflow = origOverflow;
-      window.scrollTo(origScrollX, origScrollY);
-      removeProgressBanner();
+      savedStyles.forEach(({ el, scrollBehavior, overflowAnchor }) => {
+        el.style.scrollBehavior = scrollBehavior;
+        el.style.overflowAnchor = overflowAnchor;
+      });
+      if (container) container.scrollTop = origContainerScrollTop;
+      try {
+        window.scrollTo({ left: origScrollX, top: origScrollY, behavior: 'instant' });
+      } catch (_) {
+        window.scrollTo(origScrollX, origScrollY);
+      }
+      // Only remove the progress banner on success; on failure it is
+      // replaced by the error banner below (the old finally removed the
+      // error before the user ever saw it).
+      if (!captureError) removeProgressBanner();
     }
+    if (captureError) showCaptureError(captureError);
   }
 
   // ==================== 2. USER-SELECTED REGION CAPTURE ====================
@@ -661,6 +947,7 @@
 
     const totalOutH = headerH + scrollTotalH + footerH;
     const banner = showProgressBanner('در حال اسکرین‌شات کامل از مودال اسکرول‌دار...');
+    let modalError = null;
 
     try {
       scrollEl.scrollTop = 0;
@@ -751,10 +1038,13 @@
           domFields,
           capturedAt: new Date().toISOString()
       });
+    } catch (err) {
+      modalError = err;
     } finally {
       scrollEl.scrollTop = origScrollTop;
-      removeProgressBanner();
+      if (!modalError) removeProgressBanner();
     }
+    if (modalError) showCaptureError(modalError);
   }
 
   function startModalPicker(scrollFull, tabInfo) {

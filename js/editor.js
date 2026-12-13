@@ -73,14 +73,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   updateOcrProviderConfigNote();
   document.getElementById('meta-date').value = JalaliUtil.formatJalaliDate(new Date(), false);
 
-  function showToast(msg, type = '') {
+  function showToast(msg, type = '', durationMs = 3500) {
     const existing = document.querySelector('.toast');
     if (existing) existing.remove();
     const t = document.createElement('div');
     t.className = `toast ${type}`;
     t.textContent = msg;
     document.body.appendChild(t);
-    setTimeout(() => t.remove(), 3500);
+    setTimeout(() => t.remove(), durationMs);
   }
 
   // ==================== CUSTOM SCANNED STAMP LOADING ====================
@@ -1118,6 +1118,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         dynamicFields: extracted.dynamicFields
       });
       await chrome.storage.local.remove(captureKey);
+      if (payload.captureWarning) {
+        showToast(payload.captureWarning, 'warning', 9000);
+      }
     } else {
       updateDimInfo();
       renderDynamicFields();
